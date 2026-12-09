@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.1 - Security Updates
+- **Spreadsheet Security**: Migrated from `exceljs` to `exceljs-hardened` and added decompression size/entry limits to `.xlsx` fallback parsing.
+- **Markdown Math Security**: Replaced `markdown-it-katex` with `@vscode/markdown-it-katex`, upgraded `katex` to `0.19.1` with bundled local assets, and updated `mermaid` and `markdown-it`.
+
 ## v2.1.0 - PDF Table Text Wrap & Git Diff Fix
 - **PDF Export Table Word-Wrapping**: Fixed long text cutting off in Markdown tables during PDF export; table cells now word-wrap across multiple lines with dynamic row heights and column alignment.
 - **Git Diff**: Removed the broken spreadsheet preview from Git changes.

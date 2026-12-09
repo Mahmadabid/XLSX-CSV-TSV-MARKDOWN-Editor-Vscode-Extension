@@ -1,7 +1,26 @@
 const esbuild = require("esbuild");
+const fs = require("fs");
+const path = require("path");
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
+
+function copyKatexAssets() {
+	const katexDistDir = path.dirname(require.resolve('katex/dist/katex.min.css'));
+	const targetDir = path.join(__dirname, 'dist', 'md', 'katex');
+	const targetFontsDir = path.join(targetDir, 'fonts');
+	fs.mkdirSync(targetFontsDir, { recursive: true });
+	fs.copyFileSync(path.join(katexDistDir, 'katex.min.css'), path.join(targetDir, 'katex.min.css'));
+
+	const srcFontsDir = path.join(katexDistDir, 'fonts');
+	if (fs.existsSync(srcFontsDir)) {
+		for (const file of fs.readdirSync(srcFontsDir)) {
+			if (file.endsWith('.woff2')) {
+				fs.copyFileSync(path.join(srcFontsDir, file), path.join(targetFontsDir, file));
+			}
+		}
+	}
+}
 
 /**
  * @type {import('esbuild').Plugin}
@@ -61,11 +80,13 @@ async function main() {
 	});
 
 	if (watch) {
+		copyKatexAssets();
 		await extensionCtx.watch();
 		await webviewCtx.watch();
 	} else {
 		await extensionCtx.rebuild();
 		await webviewCtx.rebuild();
+		copyKatexAssets();
 		await extensionCtx.dispose();
 		await webviewCtx.dispose();
 	}

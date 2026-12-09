@@ -1,6 +1,6 @@
 import { getWebviewContent } from './spreadsheet/spreadsheetHtmlRenderer';
 import * as vscode from 'vscode';
-import * as Excel from 'exceljs';
+import * as Excel from 'exceljs-hardened';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import * as Excel from 'exceljs';
+import * as Excel from 'exceljs-hardened';
 import { loadExcelWorkbook } from './spreadsheet/spreadsheetUtilities';
 import { SpreadsheetEditorProvider } from './spreadsheetEditorProvider';
 import { MDEditorProvider } from './mdEditorProvider';

@@ -2,7 +2,7 @@
     "name": "xlsx-viewer",
     "displayName": "XLSX, CSV, TSV & Markdown Editor",
     "description": "View and edit xlsx files with colors, fonts and styles (supporting in-table editing), and view and edit CSV, TSV & Markdown files in VS Code. This is an open-source project.",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "publisher": "muhammad-ahmad",
     "engines": {
         "vscode": "^1.60.0"
@@ -371,27 +371,30 @@
         "@types/highlight.js": "^9.12.4",
         "@types/markdown-it": "^14.1.2",
         "@types/markdown-it-container": "^2.0.11",
-        "exceljs": "^4.3.0",
+        "@vscode/markdown-it-katex": "^1.1.2",
+        "exceljs-hardened": "^5.1.1",
         "highlight.js": "^11.11.1",
         "jspdf": "^4.2.1",
         "jszip": "^3.10.1",
-        "katex": "^0.16.45",
-        "markdown-it": "^14.1.0",
+        "katex": "^0.19.1",
+        "markdown-it": "^14.3.3",
         "markdown-it-abbr": "^2.0.0",
         "markdown-it-container": "^4.0.0",
         "markdown-it-deflist": "^3.0.0",
         "markdown-it-emoji": "^3.0.0",
         "markdown-it-footnote": "^4.0.0",
         "markdown-it-ins": "^4.0.0",
-        "markdown-it-katex": "^2.0.3",
         "markdown-it-mark": "^4.0.0",
         "markdown-it-sub": "^2.0.0",
         "markdown-it-sup": "^2.0.0",
         "markdown-it-task-lists": "^2.1.1",
-        "mermaid": "^11.4.0",
+        "mermaid": "^12.4.1",
         "turndown": "^7.2.2",
         "turndown-plugin-gfm": "^1.0.2"
     },
     "license": "MIT",
-    "icon": "icon.png"
+    "overrides": {
+        "katex": "^0.19.1",
+        "minimatch": "^11.0.12"
+    }
 }

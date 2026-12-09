@@ -1,4 +1,4 @@
-import * as Excel from 'exceljs';
+import * as Excel from 'exceljs-hardened';
 import * as JSZip from 'jszip';
 import * as fs from 'fs';
 
@@ -84,13 +84,44 @@ export function sanitizeSpreadsheetXml(xml: string): string {
     return sanitized;
 }
 
+const MAX_ZIP_ENTRIES = 10000;
+const MAX_ENTRY_UNCOMPRESSED_BYTES = 128 * 1024 * 1024;
+const MAX_TOTAL_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
+
 export async function sanitizeXlsxBuffer(fileBuffer: Buffer): Promise<Buffer | null> {
     const zip = await JSZip.loadAsync(fileBuffer);
+    const entries = Object.entries(zip.files);
+    if (entries.length > MAX_ZIP_ENTRIES) {
+        throw new Error(`Refusing to decompress XLSX archive: entry count (${entries.length}) exceeds limit (${MAX_ZIP_ENTRIES}).`);
+    }
+
+    let declaredTotalBytes = 0;
+    let actualTotalBytes = 0;
     let modified = false;
 
-    for (const [entryPath, zipEntry] of Object.entries(zip.files)) {
+    for (const [entryPath, zipEntry] of entries) {
         if (!zipEntry.dir && (entryPath.endsWith('.xml') || entryPath.endsWith('.rels'))) {
-            const xmlContent = await zipEntry.async('string');
+            const declaredSize = (zipEntry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize;
+            if (typeof declaredSize === 'number') {
+                if (declaredSize > MAX_ENTRY_UNCOMPRESSED_BYTES) {
+                    throw new Error(`Refusing to decompress "${entryPath}": declared size (${declaredSize} bytes) exceeds limit.`);
+                }
+                declaredTotalBytes += declaredSize;
+                if (declaredTotalBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {
+                    throw new Error(`Refusing to decompress "${entryPath}": total declared size (${declaredTotalBytes} bytes) exceeds limit.`);
+                }
+            }
+
+            const entryBytes = await zipEntry.async('nodebuffer');
+            if (entryBytes.byteLength > MAX_ENTRY_UNCOMPRESSED_BYTES) {
+                throw new Error(`Refusing to process "${entryPath}": decompressed size (${entryBytes.byteLength} bytes) exceeds limit.`);
+            }
+            actualTotalBytes += entryBytes.byteLength;
+            if (actualTotalBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {
+                throw new Error(`Refusing to process "${entryPath}": cumulative decompressed size (${actualTotalBytes} bytes) exceeds limit.`);
+            }
+
+            const xmlContent = entryBytes.toString('utf8');
             const sanitized = sanitizeSpreadsheetXml(xmlContent);
             if (sanitized !== xmlContent) {
                 zip.file(entryPath, sanitized);

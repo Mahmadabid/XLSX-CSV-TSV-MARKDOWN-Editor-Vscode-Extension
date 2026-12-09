@@ -19,8 +19,7 @@ import mark from 'markdown-it-mark';
 import abbr from 'markdown-it-abbr';
 // @ts-ignore
 import { full as emoji } from 'markdown-it-emoji';
-// @ts-ignore
-import katex from 'markdown-it-katex';
+import katex from '@vscode/markdown-it-katex';
 
 import hljs from 'highlight.js';
 import { ThemeManager } from '../shared/themeManager';
