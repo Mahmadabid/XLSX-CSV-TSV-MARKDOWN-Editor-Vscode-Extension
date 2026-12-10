@@ -653,6 +653,29 @@ body.resizing * {
     display: flex;
 }
 
+.editor-line-numbers {
+    display: none;
+    flex-shrink: 0;
+    min-width: 44px;
+    padding: 16px 10px 16px 8px;
+    font-family: var(--font-mono);
+    font-size: var(--md-editor-font-size, 13px);
+    line-height: 1.6;
+    text-align: right;
+    color: var(--text-muted);
+    background: var(--bg-color);
+    border-right: 1px solid var(--border-color);
+    white-space: pre;
+    overflow: hidden;
+    user-select: none;
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+body.show-doc-line-numbers .editor-line-numbers {
+    display: block;
+}
+
 /* ===== Markdown Editor ===== */
 .markdown-editor {
     flex: 1;
@@ -683,6 +706,30 @@ body.resizing * {
     color: var(--text-color);
     background: var(--bg-color);
     font-size: var(--md-preview-font-size, 14px);
+}
+
+body.show-doc-line-numbers .markdown-preview {
+    padding-left: 68px;
+}
+
+body.show-doc-line-numbers .markdown-preview [data-doc-line] {
+    position: relative;
+}
+
+body.show-doc-line-numbers .markdown-preview [data-doc-line]::before {
+    content: attr(data-doc-line);
+    position: absolute;
+    left: -54px;
+    top: 0;
+    width: 40px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    opacity: 0.65;
+    user-select: none;
+    pointer-events: none;
 }
 
 .markdown-preview.hidden {

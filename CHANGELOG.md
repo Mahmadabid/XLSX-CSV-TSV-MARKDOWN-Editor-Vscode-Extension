@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.1.2 - Markdown Document Line Numbers
+- **Document Line Numbers Toggle**: Added a new setting toggle to show line numbers in the left gutter for Markdown documents in both the editor and preview.
+
 ## v2.1.1 - Security Updates
 - **Spreadsheet Security**: Migrated from `exceljs` to `exceljs-hardened` and added decompression size/entry limits to `.xlsx` fallback parsing.
 - **Markdown Math Security**: Replaced `markdown-it-katex` with `@vscode/markdown-it-katex`, upgraded `katex` to `0.19.1` with bundled local assets, and updated `mermaid` and `markdown-it`.

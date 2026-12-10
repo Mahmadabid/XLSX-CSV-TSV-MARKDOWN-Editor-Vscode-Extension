@@ -279,6 +279,7 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                                 previewPosition: cfg.get('md.previewPosition', 'right'),
                                 showOutline: cfg.get('md.showOutline', true),
                                 showLineNumbers: cfg.get('md.showLineNumbers', true),
+                                showDocumentLineNumbers: cfg.get('md.showDocumentLineNumbers', false),
                                 moveMdButtonsToEnd: cfg.get('md.moveMdButtonsToEnd', false),
                                 showPopups: cfg.get('showPopups', true),
                                 showScrollToTop: cfg.get('md.showScrollToTop', cfg.get('showScrollToTop', true)),
@@ -387,6 +388,9 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                             }
                             if (typeof s.showLineNumbers === 'boolean') {
                                 await cfg.update('md.showLineNumbers', !!s.showLineNumbers, vscode.ConfigurationTarget.Global);
+                            }
+                            if (typeof s.showDocumentLineNumbers === 'boolean') {
+                                await cfg.update('md.showDocumentLineNumbers', !!s.showDocumentLineNumbers, vscode.ConfigurationTarget.Global);
                             }
                             if (typeof s.textSize === 'number') {
                                 await cfg.update('md.textSize', s.textSize, vscode.ConfigurationTarget.Global);
@@ -737,6 +741,7 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                                  previewPosition: cfg.get('md.previewPosition', 'right'),
                                  showOutline: cfg.get('md.showOutline', true),
                                  showLineNumbers: cfg.get('md.showLineNumbers', true),
+                                 showDocumentLineNumbers: cfg.get('md.showDocumentLineNumbers', false),
                                  moveMdButtonsToEnd: cfg.get('md.moveMdButtonsToEnd', false),
                                  isMdEnabled: true,
                                  autoSave: cfg.get('md.autoSave', false),
@@ -780,6 +785,7 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                         previewPosition: cfg.get('md.previewPosition', 'right'),
                         showOutline: cfg.get('md.showOutline', true),
                         showLineNumbers: cfg.get('md.showLineNumbers', true),
+                        showDocumentLineNumbers: cfg.get('md.showDocumentLineNumbers', false),
                         moveMdButtonsToEnd: cfg.get('md.moveMdButtonsToEnd', false),
                         textSize: cfg.get('md.textSize', 100),
                         autoSave: cfg.get('md.autoSave', false),
@@ -972,6 +978,7 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                         <div id="tocBody" class="toc-body"></div>
                     </aside>
                     <div class="editor-wrapper">
+                        <div id="editorLineNumbers" class="editor-line-numbers" aria-hidden="true"></div>
                         <textarea id="markdownEditor" class="markdown-editor" spellcheck="false"></textarea>
                     </div>
                     <div id="markdownPreview" class="markdown-preview"></div>

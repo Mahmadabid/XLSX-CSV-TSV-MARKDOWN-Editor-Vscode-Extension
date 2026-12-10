@@ -2,7 +2,7 @@
     "name": "xlsx-viewer",
     "displayName": "XLSX, CSV, TSV & Markdown Editor",
     "description": "View and edit xlsx files with colors, fonts and styles (supporting in-table editing), and view and edit CSV, TSV & Markdown files in VS Code. This is an open-source project.",
-    "version": "2.1.1",
+    "version": "2.1.2",
     "publisher": "muhammad-ahmad",
     "engines": {
         "vscode": "^1.60.0"
@@ -327,6 +327,11 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Show line numbers in code blocks."
+                },
+                "xlsxViewer.md.showDocumentLineNumbers": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Show line numbers in the left gutter for Markdown documents."
                 },
                 "xlsxViewer.md.textSize": {
                     "type": "number",

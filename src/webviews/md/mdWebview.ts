@@ -339,6 +339,7 @@ let currentSettings = {
     previewPosition: 'right',
     showOutline: true,
     showLineNumbers: true,
+    showDocumentLineNumbers: false,
     moveMdButtonsToEnd: false,
     showPopups: true,
     showScrollToTop: true,
@@ -762,6 +763,7 @@ function injectLineNumbers(tokens: any, idx: number, options: any, env: any, sel
     const token = tokens[idx];
     if (token.map && token.level === 0) {
         token.attrSet('data-line', String(token.map[0]));
+        token.attrSet('data-doc-line', String(token.map[0] + 1));
     }
     return self.renderToken(tokens, idx, options, env, self);
 }
@@ -1024,7 +1026,7 @@ md.renderer.rules.fence = function (tokens: any, idx: number, options: any, env:
 
     const firstLine = code.trim().split(/\n/)[0].trim();
     if (langName === 'mermaid' || langName === 'flowchart' || (langName === '' && (firstLine === 'gantt' || firstLine === 'sequenceDiagram' || /^graph (?:TB|BT|RL|LR|TD);?$/.test(firstLine)))) {
-        const dataLine = token.map && token.level === 0 ? ` data-line="${token.map[0]}"` : '';
+        const dataLine = token.map && token.level === 0 ? ` data-line="${token.map[0]}" data-doc-line="${token.map[0] + 1}"` : '';
         const encoded = encodeURIComponent(code);
         const fenceInfo = info || 'mermaid';
         return `<div class="mermaid"${dataLine} data-mermaid-code="${escapeHtmlAttr(encoded)}" data-fence-info="${escapeHtmlAttr(fenceInfo)}" contenteditable="false">${md.utils.escapeHtml(code)}</div>`;
@@ -1041,7 +1043,7 @@ md.renderer.rules.fence = function (tokens: any, idx: number, options: any, env:
         highlighted = md.utils.escapeHtml(code);
     }
 
-    const dataLine = token.map && token.level === 0 ? ` data-line="${token.map[0]}"` : '';
+    const dataLine = token.map && token.level === 0 ? ` data-line="${token.map[0]}" data-doc-line="${token.map[0] + 1}"` : '';
     const langLabel = langName ? `<div class="code-lang">${md.utils.escapeHtml(langName)}</div>` : `<div class="code-lang muted">text</div>`;
     const encoded = encodeURIComponent(code);
     const copyLabel = I18n.t('table.copy', 'Copy');
@@ -1743,6 +1745,7 @@ function onEditorInput() {
     scrollTimeout = setTimeout(() => { activeScrollSource = null; }, 300);
 
     currentContent = editor.value;
+    updateEditorLineNumbers();
     scheduleMarkdownAutoSave();
 
     // Adaptive debounced live preview (scales with document size)
@@ -1880,7 +1883,39 @@ function ensureEditorLineMeasureHost(editor: HTMLTextAreaElement): HTMLDivElemen
     return editorLineMeasureHost;
 }
 
+let lastEditorGutterLineCount = -1;
+
+function syncEditorLineNumbersScroll() {
+    const editor = $('markdownEditor') as HTMLTextAreaElement | null;
+    const gutter = $('editorLineNumbers');
+    if (editor && gutter && currentSettings.showDocumentLineNumbers) {
+        gutter.scrollTop = editor.scrollTop;
+    }
+}
+
+function updateEditorLineNumbers() {
+    const gutter = $('editorLineNumbers');
+    const editor = $('markdownEditor') as HTMLTextAreaElement | null;
+    if (!gutter || !editor) {
+        return;
+    }
+    if (!currentSettings.showDocumentLineNumbers) {
+        return;
+    }
+    const lineCount = editor.value ? editor.value.split('\n').length : 1;
+    if (lineCount !== lastEditorGutterLineCount) {
+        lastEditorGutterLineCount = lineCount;
+        const lines: string[] = new Array(lineCount);
+        for (let i = 0; i < lineCount; i++) {
+            lines[i] = String(i + 1);
+        }
+        gutter.textContent = lines.join('\n');
+    }
+    gutter.scrollTop = editor.scrollTop;
+}
+
 function refreshEditorLineCache() {
+    updateEditorLineNumbers();
     const editor = $('markdownEditor') as HTMLTextAreaElement | null;
     if (!editor || editor.clientWidth <= 0) {
         cachedEditorLineMap = [];
@@ -2476,6 +2511,7 @@ function applySettings(settings: any, persist = false) {
     const chkPreviewLeft = $('chkPreviewLeft') as HTMLInputElement;
     const chkShowOutline = $('chkShowOutline') as HTMLInputElement;
     const chkShowLineNumbers = $('chkShowLineNumbers') as HTMLInputElement;
+    const chkShowDocumentLineNumbers = $('chkShowDocumentLineNumbers') as HTMLInputElement;
 
     if (chkWordWrap) chkWordWrap.checked = currentSettings.wordWrap;
     if (chkStickyToolbar) chkStickyToolbar.checked = currentSettings.stickyToolbar;
@@ -2487,12 +2523,15 @@ function applySettings(settings: any, persist = false) {
     if (chkPreviewLeft) chkPreviewLeft.checked = currentSettings.previewPosition === 'left';
     if (chkShowOutline) chkShowOutline.checked = currentSettings.showOutline;
     if (chkShowLineNumbers) chkShowLineNumbers.checked = currentSettings.showLineNumbers;
+    if (chkShowDocumentLineNumbers) chkShowDocumentLineNumbers.checked = !!currentSettings.showDocumentLineNumbers;
     const chkShowScrollToTop = $('chkShowScrollToTop') as HTMLInputElement | null;
     if (chkShowScrollToTop) chkShowScrollToTop.checked = (currentSettings as any).showScrollToTop !== false;
     updateMdScrollToTopVisibility();
 
     // Line numbers
     document.body.classList.toggle('show-line-numbers', !!currentSettings.showLineNumbers);
+    document.body.classList.toggle('show-doc-line-numbers', !!currentSettings.showDocumentLineNumbers);
+    updateEditorLineNumbers();
 
     const tocPanel = $('tocPanel');
     if (container) container.classList.toggle('toc-open', !!currentSettings.showOutline);
@@ -2740,6 +2779,17 @@ function createMdSettingsDefinitions(): SettingDefinition[] {
             defaultValue: currentSettings.showLineNumbers,
             onChange: (val: boolean) => {
                 currentSettings.showLineNumbers = val;
+                applySettings(currentSettings, true);
+            }
+        },
+        {
+            id: 'chkShowDocumentLineNumbers',
+            section: I18n.t('settings.sectionPreview', 'Preview'),
+            label: I18n.t('settings.documentLineNumbers', 'Document Line Numbers'),
+            tooltip: I18n.t('settings.documentLineNumbersTip', 'Show line numbers in the left gutter for Markdown documents.'),
+            defaultValue: currentSettings.showDocumentLineNumbers,
+            onChange: (val: boolean) => {
+                currentSettings.showDocumentLineNumbers = val;
                 applySettings(currentSettings, true);
             }
         },
@@ -4613,7 +4663,10 @@ function wireEditor() {
         preview.addEventListener('blur', pushPreviewEditsToEditor);
     }
 
-    editor.addEventListener('scroll', throttledSyncEditorToPreview, { passive: true });
+    editor.addEventListener('scroll', () => {
+        syncEditorLineNumbersScroll();
+        throttledSyncEditorToPreview();
+    }, { passive: true });
 
     if (preview) {
         preview.addEventListener('scroll', throttledSyncPreviewToEditor, { passive: true });
