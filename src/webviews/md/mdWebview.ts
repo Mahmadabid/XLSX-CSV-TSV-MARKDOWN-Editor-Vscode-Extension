@@ -2244,11 +2244,26 @@ function openSearch() {
     const overlay = $('searchOverlay');
     const input = $('searchInput') as HTMLInputElement;
     if (!overlay) return;
-    overlay.classList.add('active');
-    if (input) {
+
+    const focusInput = () => {
+        if (!overlay.classList.contains('active') || !input) return;
         input.focus();
         input.select();
-    }
+    };
+    const onTransitionEnd = (event: TransitionEvent) => {
+        if (event.target !== overlay || event.propertyName !== 'visibility') return;
+        overlay.removeEventListener('transitionend', onTransitionEnd);
+        window.clearTimeout(focusTimeout);
+        focusInput();
+    };
+
+    let focusTimeout: number;
+    overlay.classList.add('active');
+    overlay.addEventListener('transitionend', onTransitionEnd);
+    focusTimeout = window.setTimeout(() => {
+        overlay.removeEventListener('transitionend', onTransitionEnd);
+        focusInput();
+    }, 250);
 }
 
 function closeSearch() {

@@ -38,8 +38,11 @@ export class XlsxFindManager {
         }
 
         this.overlayEl.classList.remove('hidden');
-        this.inputEl.focus();
-        this.inputEl.select();
+        requestAnimationFrame(() => {
+            if (!this.overlayEl || this.overlayEl.classList.contains('hidden') || !this.inputEl) return;
+            this.inputEl.focus();
+            this.inputEl.select();
+        });
     }
 
     toggle() {

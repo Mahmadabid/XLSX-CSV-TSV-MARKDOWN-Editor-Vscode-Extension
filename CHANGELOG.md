@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.1.3 - Search Focus
+- Fixed the search input not retaining focus when opened from the toolbar or with Ctrl/Cmd+F.
+
 ## v2.1.2 - Markdown Document Line Numbers
 - **Document Line Numbers Toggle**: Added a new setting toggle to show line numbers in the left gutter for Markdown documents in both the editor and preview.
 
