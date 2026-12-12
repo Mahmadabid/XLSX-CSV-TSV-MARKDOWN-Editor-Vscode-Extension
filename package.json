@@ -2,7 +2,7 @@
     "name": "xlsx-viewer",
     "displayName": "XLSX, CSV, TSV & Markdown Editor",
     "description": "View and edit xlsx files with colors, fonts and styles (supporting in-table editing), and view and edit CSV, TSV & Markdown files in VS Code. This is an open-source project.",
-    "version": "2.1.3",
+    "version": "2.1.4",
     "publisher": "muhammad-ahmad",
     "engines": {
         "vscode": "^1.60.0"
@@ -83,6 +83,11 @@
                 "icon": "resources/md/logo.svg"
             },
             {
+                "command": "xlsx-viewer.toggleMdEditMode",
+                "title": "Toggle Markdown Preview/Edit Mode",
+                "category": "Markdown"
+            },
+            {
                 "command": "xlsx-viewer.goBackToTableView",
                 "title": "Open in Spreadsheet View",
                 "category": "Spreadsheet",
@@ -98,6 +103,14 @@
                 "command": "xlsx-viewer.convertFile",
                 "title": "Convert File...",
                 "category": "Spreadsheet/CSV/TSV"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "xlsx-viewer.toggleMdEditMode",
+                "key": "ctrl+shift+e",
+                "mac": "cmd+shift+e",
+                "when": "activeCustomEditorId == 'xlsxViewer.md' && config.xlsxViewer.md.enableModeToggleShortcut"
             }
         ],
         "menus": {
@@ -293,6 +306,11 @@
                     "type": "boolean",
                     "default": false,
                     "description": "When enabled, save Markdown edits after typing stops. Set the delay in the file viewer's Settings panel."
+                },
+                "xlsxViewer.md.enableModeToggleShortcut": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Enable Ctrl+Shift+E (Cmd+Shift+E on macOS) to toggle between Markdown preview and edit mode."
                 },
                 "xlsxViewer.md.wordWrap": {
                     "type": "boolean",

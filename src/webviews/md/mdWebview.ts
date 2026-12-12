@@ -345,6 +345,7 @@ let currentSettings = {
     showScrollToTop: true,
     textSize: 100,
     isMdEnabled: true,
+    enableModeToggleShortcut: true,
     textDirection: 'auto' as 'auto' | 'ltr' | 'rtl',
     autoSave: false,
     autoSaveDelay: 1000,
@@ -1665,6 +1666,15 @@ function performSave(exitAfterSave = false, silent = false) {
     vscode.postMessage({ command: 'saveMarkdown', text: currentContent, silent });
 }
 
+function toggleEditMode() {
+    if (isVersionPreviewMode || isSaving) return;
+    if (isEditMode) {
+        performSave(true);
+    } else {
+        setEditMode(true);
+    }
+}
+
 function scheduleMarkdownAutoSave() {
     if (autoSaveTimer) clearTimeout(autoSaveTimer);
     if (!currentSettings.autoSave || !isEditMode || isVersionPreviewMode) return;
@@ -2527,6 +2537,7 @@ function applySettings(settings: any, persist = false) {
     const chkShowOutline = $('chkShowOutline') as HTMLInputElement;
     const chkShowLineNumbers = $('chkShowLineNumbers') as HTMLInputElement;
     const chkShowDocumentLineNumbers = $('chkShowDocumentLineNumbers') as HTMLInputElement;
+    const chkModeToggleShortcut = $('chkModeToggleShortcut') as HTMLInputElement | null;
 
     if (chkWordWrap) chkWordWrap.checked = currentSettings.wordWrap;
     if (chkStickyToolbar) chkStickyToolbar.checked = currentSettings.stickyToolbar;
@@ -2539,6 +2550,7 @@ function applySettings(settings: any, persist = false) {
     if (chkShowOutline) chkShowOutline.checked = currentSettings.showOutline;
     if (chkShowLineNumbers) chkShowLineNumbers.checked = currentSettings.showLineNumbers;
     if (chkShowDocumentLineNumbers) chkShowDocumentLineNumbers.checked = !!currentSettings.showDocumentLineNumbers;
+    if (chkModeToggleShortcut) chkModeToggleShortcut.checked = currentSettings.enableModeToggleShortcut;
     const chkShowScrollToTop = $('chkShowScrollToTop') as HTMLInputElement | null;
     if (chkShowScrollToTop) chkShowScrollToTop.checked = (currentSettings as any).showScrollToTop !== false;
     updateMdScrollToTopVisibility();
@@ -2733,6 +2745,17 @@ function createMdSettingsDefinitions(): SettingDefinition[] {
             defaultValue: currentSettings.autoSave,
             onChange: (val: boolean) => {
                 currentSettings.autoSave = val;
+                applySettings(currentSettings, true);
+            }
+        },
+        {
+            id: 'chkModeToggleShortcut',
+            section: I18n.t('settings.sectionEditing', 'Editing'),
+            label: I18n.t('settings.modeToggleShortcut', 'Preview/Edit Mode Shortcut'),
+            tooltip: I18n.t('settings.modeToggleShortcutTip', 'Enable Ctrl+Shift+E (Cmd+Shift+E on macOS) to switch between Markdown preview and edit mode.'),
+            defaultValue: currentSettings.enableModeToggleShortcut,
+            onChange: (val: boolean) => {
+                currentSettings.enableModeToggleShortcut = val;
                 applySettings(currentSettings, true);
             }
         },
@@ -3053,6 +3076,10 @@ window.addEventListener('message', (event) => {
     const m = event.data;
 
     switch (m.command) {
+        case 'toggleEditMode':
+            toggleEditMode();
+            break;
+
         case 'initMarkdown':
             const wasPreviewEditMode = isPreviewEditMode;
             const previewEditScrollState = wasPreviewEditMode

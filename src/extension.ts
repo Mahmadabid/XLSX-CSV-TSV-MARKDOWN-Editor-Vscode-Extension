@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import * as Excel from 'exceljs-hardened';
+import type * as Excel from 'exceljs-hardened';
 import { loadExcelWorkbook } from './spreadsheet/spreadsheetUtilities';
-import { SpreadsheetEditorProvider } from './spreadsheetEditorProvider';
 import { MDEditorProvider } from './mdEditorProvider';
 import { StyleStorageService } from './shared/styleStorageService';
 import {
@@ -239,6 +238,7 @@ async function applyStoredStylesToXlsxFile(filePath: string, storedStyles: Recor
         return;
     }
 
+    const Excel = await import('exceljs-hardened');
     const workbook = new Excel.Workbook();
     await loadExcelWorkbook(filePath, workbook);
     const worksheet = workbook.worksheets[0];
@@ -258,6 +258,36 @@ async function applyStoredStylesToXlsxFile(filePath: string, storedStyles: Recor
 
 const DIFF_FILE_RE = /\.(csv|tsv|xlsx)$/i;
 
+class LazySpreadsheetEditorProvider implements vscode.CustomReadonlyEditorProvider {
+    private providerPromise: Promise<import('./spreadsheetEditorProvider').SpreadsheetEditorProvider> | null = null;
+
+    constructor(private readonly context: vscode.ExtensionContext) { }
+
+    private getProvider(): Promise<import('./spreadsheetEditorProvider').SpreadsheetEditorProvider> {
+        if (!this.providerPromise) {
+            this.providerPromise = import('./spreadsheetEditorProvider')
+                .then(({ SpreadsheetEditorProvider }) => new SpreadsheetEditorProvider(this.context));
+        }
+        return this.providerPromise;
+    }
+
+    async openCustomDocument(
+        uri: vscode.Uri,
+        openContext: vscode.CustomDocumentOpenContext,
+        token: vscode.CancellationToken
+    ): Promise<vscode.CustomDocument> {
+        return (await this.getProvider()).openCustomDocument(uri, openContext, token);
+    }
+
+    async resolveCustomEditor(
+        document: vscode.CustomDocument,
+        webviewPanel: vscode.WebviewPanel,
+        token: vscode.CancellationToken
+    ): Promise<void> {
+        await (await this.getProvider()).resolveCustomEditor(document, webviewPanel, token);
+    }
+}
+
 function describeTabInput(input: any): string {
     const name = input?.constructor?.name ?? typeof input;
     const fmt = (u: any) => (u instanceof vscode.Uri ? u.toString() : String(u));
@@ -265,7 +295,7 @@ function describeTabInput(input: any): string {
 }
 
 export function activate(context: vscode.ExtensionContext) {
-    const spreadsheetProvider = new SpreadsheetEditorProvider(context);
+    const spreadsheetProvider = new LazySpreadsheetEditorProvider(context);
     const mdProvider = new MDEditorProvider(context);
     const styleStorage = new StyleStorageService(context);
     const stylePruneIntervalMs = 24 * 60 * 60 * 1000;
@@ -426,6 +456,12 @@ export function activate(context: vscode.ExtensionContext) {
                     }
                 }
             }
+        })
+    );
+
+    context.subscriptions.push(
+        vscode.commands.registerCommand('xlsx-viewer.toggleMdEditMode', () => {
+            mdProvider.toggleEditMode();
         })
     );
 

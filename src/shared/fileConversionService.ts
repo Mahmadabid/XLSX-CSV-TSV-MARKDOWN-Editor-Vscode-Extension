@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import * as Excel from 'exceljs-hardened';
+import type * as Excel from 'exceljs-hardened';
 import * as vscode from 'vscode';
 import { loadExcelWorkbook } from '../spreadsheet/spreadsheetUtilities';
 
@@ -267,6 +267,7 @@ function createXlsxConverter(): TabularFileConverter {
         label: 'XLSX',
         extension: 'xlsx',
         async read(filePathOrBuffer: string | Buffer): Promise<TabularWorkbookData> {
+            const Excel = await import('exceljs-hardened');
             const workbook = new Excel.Workbook();
             await loadExcelWorkbook(filePathOrBuffer, workbook);
 
@@ -303,6 +304,7 @@ function createXlsxConverter(): TabularFileConverter {
         },
         async write(filePath: string, workbookData: TabularWorkbookData): Promise<void> {
             const normalized = normalizeWorkbook(workbookData);
+            const Excel = await import('exceljs-hardened');
             const workbook = new Excel.Workbook();
             const usedNames = new Set<string>();
 

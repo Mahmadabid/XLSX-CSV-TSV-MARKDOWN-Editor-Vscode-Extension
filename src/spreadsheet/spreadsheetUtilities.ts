@@ -1,4 +1,4 @@
-import * as Excel from 'exceljs-hardened';
+import type * as Excel from 'exceljs-hardened';
 import * as JSZip from 'jszip';
 import * as fs from 'fs';
 
@@ -141,6 +141,7 @@ export async function loadExcelWorkbook(
     filePathOrBuffer: string | Buffer,
     targetWorkbook?: Excel.Workbook
 ): Promise<Excel.Workbook> {
+    const Excel = await import('exceljs-hardened');
     const workbook = targetWorkbook || new Excel.Workbook();
 
     if (typeof filePathOrBuffer === 'string') {

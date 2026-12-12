@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.4 - Markdown Preview/Edit Shortcut
+- Added Ctrl+Shift+E (Cmd+Shift+E on macOS) to switch between Markdown preview and edit mode.
+- Added a setting to enable or disable the shortcut (enabled by default).
+
 ## v2.1.3 - Search Focus
 - Fixed the search input not retaining focus when opened from the toolbar or with Ctrl/Cmd+F.
 
