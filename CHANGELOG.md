@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.5 - Markdown Mode Switching
+- Added Ctrl+Shift+P for preview editing and a save-or-discard choice when switching modes.
+- Added one setting to enable both Markdown mode shortcuts.
+
 ## v2.1.4 - Markdown Preview/Edit Shortcut
 - Added Ctrl+Shift+E (Cmd+Shift+E on macOS) to switch between Markdown preview and edit mode.
 - Added a setting to enable or disable the shortcut (enabled by default).

@@ -117,6 +117,100 @@ body.edit-mode #content {
     filter: brightness(1.05);
 }
 
+/* ===== Unsaved Mode Switch Dialog ===== */
+.mode-switch-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: color-mix(in srgb, var(--text-color) 42%, transparent);
+    backdrop-filter: blur(3px);
+}
+
+.mode-switch-overlay.visible {
+    display: flex;
+}
+
+.mode-switch-dialog {
+    width: min(420px, 100%);
+    padding: 22px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--overlay-bg);
+    color: var(--text-color);
+    box-shadow: var(--shadow-lg);
+}
+
+.mode-switch-dialog h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 650;
+}
+
+.mode-switch-dialog p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.mode-switch-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.mode-switch-button {
+    min-height: 34px;
+    padding: 6px 13px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--header-bg);
+    color: var(--text-color);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.mode-switch-button:hover {
+    background: var(--header-hover-bg);
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color) 22%, transparent);
+    transform: translateY(-1px);
+}
+
+.mode-switch-button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.mode-switch-button:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.mode-switch-save {
+    border-color: var(--button-bg);
+    background: var(--button-bg);
+    color: var(--button-text);
+    box-shadow: var(--button-shadow);
+}
+
+.mode-switch-save:hover {
+    border-color: var(--button-hover);
+    background: var(--button-hover);
+    box-shadow: var(--button-shadow-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mode-switch-button {
+        transition: none;
+    }
+}
+
 /* ===== Hover Tooltip (fixed positioned - matches tableWebview.css style) ===== */
 .hover-tooltip {
     position: fixed;

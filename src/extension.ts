@@ -466,6 +466,12 @@ export function activate(context: vscode.ExtensionContext) {
     );
 
     context.subscriptions.push(
+        vscode.commands.registerCommand('xlsx-viewer.toggleMdPreviewEditMode', () => {
+            mdProvider.togglePreviewEditMode();
+        })
+    );
+
+    context.subscriptions.push(
         vscode.commands.registerCommand('xlsx-viewer.goBackToMdPreview', async (uri?: vscode.Uri) => {
             if (uri instanceof vscode.Uri) {
                 await vscode.commands.executeCommand('workbench.action.closeActiveEditor');

@@ -2,7 +2,7 @@
     "name": "xlsx-viewer",
     "displayName": "XLSX, CSV, TSV & Markdown Editor",
     "description": "View and edit xlsx files with colors, fonts and styles (supporting in-table editing), and view and edit CSV, TSV & Markdown files in VS Code. This is an open-source project.",
-    "version": "2.1.4",
+    "version": "2.1.5",
     "publisher": "muhammad-ahmad",
     "engines": {
         "vscode": "^1.60.0"
@@ -88,6 +88,11 @@
                 "category": "Markdown"
             },
             {
+                "command": "xlsx-viewer.toggleMdPreviewEditMode",
+                "title": "Toggle Markdown Preview Edit Mode",
+                "category": "Markdown"
+            },
+            {
                 "command": "xlsx-viewer.goBackToTableView",
                 "title": "Open in Spreadsheet View",
                 "category": "Spreadsheet",
@@ -110,6 +115,12 @@
                 "command": "xlsx-viewer.toggleMdEditMode",
                 "key": "ctrl+shift+e",
                 "mac": "cmd+shift+e",
+                "when": "activeCustomEditorId == 'xlsxViewer.md' && config.xlsxViewer.md.enableModeToggleShortcut"
+            },
+            {
+                "command": "xlsx-viewer.toggleMdPreviewEditMode",
+                "key": "ctrl+shift+p",
+                "mac": "cmd+shift+p",
                 "when": "activeCustomEditorId == 'xlsxViewer.md' && config.xlsxViewer.md.enableModeToggleShortcut"
             }
         ],
@@ -310,7 +321,20 @@
                 "xlsxViewer.md.enableModeToggleShortcut": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Enable Ctrl+Shift+E (Cmd+Shift+E on macOS) to toggle between Markdown preview and edit mode."
+                    "description": "Enable Markdown mode shortcuts: Ctrl+Shift+E for split edit and Ctrl+Shift+P for preview edit (Cmd on macOS)."
+                },
+                "xlsxViewer.md.modeSwitchBehavior": {
+                    "type": "string",
+                    "enum": [
+                        "save",
+                        "prompt"
+                    ],
+                    "enumDescriptions": [
+                        "Save changes automatically before switching modes.",
+                        "Ask whether to save or discard changes before switching modes."
+                    ],
+                    "default": "save",
+                    "description": "Choose how to handle unsaved Markdown edits when switching modes."
                 },
                 "xlsxViewer.md.wordWrap": {
                     "type": "boolean",

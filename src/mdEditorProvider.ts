@@ -11,7 +11,13 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
 
     toggleEditMode(): void {
         if (this.activePanel?.active) {
-            this.activePanel.webview.postMessage({ command: 'toggleEditMode' });
+            this.activePanel.webview.postMessage({ command: 'toggleEditMode', mode: 'splitEdit' });
+        }
+    }
+
+    togglePreviewEditMode(): void {
+        if (this.activePanel?.active) {
+            this.activePanel.webview.postMessage({ command: 'toggleEditMode', mode: 'previewEdit' });
         }
     }
 
@@ -304,6 +310,7 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                                 textSize: cfg.get('md.textSize', 100),
                                 autoSave: cfg.get('md.autoSave', false),
                                 enableModeToggleShortcut: cfg.get('md.enableModeToggleShortcut', true),
+                                modeSwitchBehavior: cfg.get('md.modeSwitchBehavior', 'save'),
                                 ...getAutoSaveDelaySettings(),
                                 isMdEnabled: isMdEnabled,
                                 language: cfg.get('language', 'auto'),
@@ -394,6 +401,9 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                             await cfg.update('md.autoSave', !!s.autoSave, vscode.ConfigurationTarget.Global);
                             if (typeof s.enableModeToggleShortcut === 'boolean') {
                                 await cfg.update('md.enableModeToggleShortcut', s.enableModeToggleShortcut, vscode.ConfigurationTarget.Global);
+                            }
+                            if (s.modeSwitchBehavior === 'save' || s.modeSwitchBehavior === 'prompt') {
+                                await cfg.update('md.modeSwitchBehavior', s.modeSwitchBehavior, vscode.ConfigurationTarget.Global);
                             }
                             await cfg.update('md.wordWrap', !!s.wordWrap, vscode.ConfigurationTarget.Global);
                             await cfg.update('md.syncScroll', !!s.syncScroll, vscode.ConfigurationTarget.Global);
@@ -768,6 +778,7 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                                  isMdEnabled: true,
                                  autoSave: cfg.get('md.autoSave', false),
                                  enableModeToggleShortcut: cfg.get('md.enableModeToggleShortcut', true),
+                                 modeSwitchBehavior: cfg.get('md.modeSwitchBehavior', 'save'),
                                  ...getAutoSaveDelaySettings(),
                                  language: cfg.get('language', 'auto'),
                                  vscodeLanguage: vscode.env.language
@@ -813,6 +824,7 @@ export class MDEditorProvider implements vscode.CustomReadonlyEditorProvider {
                         textSize: cfg.get('md.textSize', 100),
                         autoSave: cfg.get('md.autoSave', false),
                         enableModeToggleShortcut: cfg.get('md.enableModeToggleShortcut', true),
+                        modeSwitchBehavior: cfg.get('md.modeSwitchBehavior', 'save'),
                         ...getAutoSaveDelaySettings(),
                         isMdEnabled: isMdEnabled,
                         language: cfg.get('language', 'auto'),

@@ -165,6 +165,8 @@ let isPreviewEditMode = false;
 let isVersionPreviewMode = false;
 let isSaving = false;
 let shouldExitEditMode = false;
+type MarkdownMode = 'preview' | 'splitEdit' | 'previewEdit';
+let pendingModeSwitch: MarkdownMode | null = null;
 let originalContent = '';
 let currentContent = '';
 let toolbarManager: ToolbarManager | null = null;
@@ -346,6 +348,7 @@ let currentSettings = {
     textSize: 100,
     isMdEnabled: true,
     enableModeToggleShortcut: true,
+    modeSwitchBehavior: 'save' as 'save' | 'prompt',
     textDirection: 'auto' as 'auto' | 'ltr' | 'rtl',
     autoSave: false,
     autoSaveDelay: 1000,
@@ -1663,16 +1666,166 @@ function performSave(exitAfterSave = false, silent = false) {
     }
 
     lastSaveContent = currentContent;
+    if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = null;
+    }
     vscode.postMessage({ command: 'saveMarkdown', text: currentContent, silent });
 }
 
-function toggleEditMode() {
-    if (isVersionPreviewMode || isSaving) return;
-    if (isEditMode) {
-        performSave(true);
-    } else {
-        setEditMode(true);
+function getEditedMarkdown(): string {
+    flushLivePreviewRender();
+    if (isPreviewEditMode) {
+        return sanitizeMarkdownCopyLinkArtifacts(previewToMarkdown());
     }
+    if (isEditMode) {
+        pushPreviewEditsToEditor();
+        const editor = $('markdownEditor') as HTMLTextAreaElement | null;
+        return sanitizeMarkdownCopyLinkArtifacts(editor?.value ?? currentContent);
+    }
+    return currentContent;
+}
+
+function switchMarkdownMode(mode: MarkdownMode) {
+    if (mode === 'preview') {
+        if (isPreviewEditMode) {
+            setPreviewEditMode(false);
+        } else if (isEditMode) {
+            setEditMode(false);
+        }
+        return;
+    }
+
+    if (mode === 'splitEdit') {
+        if (isPreviewEditMode) {
+            setPreviewEditMode(false);
+        }
+        if (!isEditMode) {
+            setEditMode(true);
+        }
+        return;
+    }
+
+    if (isEditMode && !isPreviewEditMode) {
+        setEditMode(false);
+    }
+    if (!isPreviewEditMode) {
+        setPreviewEditMode(true);
+    }
+}
+
+function requestModeSwitch(mode: 'splitEdit' | 'previewEdit') {
+    if (isVersionPreviewMode || isSaving || pendingModeSwitch) return;
+    const targetMode: MarkdownMode = mode === 'splitEdit'
+        ? (isEditMode && !isPreviewEditMode ? 'preview' : 'splitEdit')
+        : (isPreviewEditMode ? 'preview' : 'previewEdit');
+
+    if (!isEditMode) {
+        switchMarkdownMode(targetMode);
+        return;
+    }
+
+    currentContent = getEditedMarkdown();
+    const editor = $('markdownEditor') as HTMLTextAreaElement | null;
+    if (editor && !isPreviewEditMode) {
+        editor.value = currentContent;
+    }
+    if (currentContent === originalContent) {
+        switchMarkdownMode(targetMode);
+        return;
+    }
+
+    pendingModeSwitch = targetMode;
+    if (currentSettings.modeSwitchBehavior === 'save') {
+        performSave(false);
+    } else {
+        if (autoSaveTimer) {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = null;
+        }
+        showModeSwitchPrompt();
+    }
+}
+
+function showModeSwitchPrompt() {
+    let overlay = $('modeSwitchDialog');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'modeSwitchDialog';
+        overlay.className = 'mode-switch-overlay';
+        overlay.setAttribute('role', 'presentation');
+        overlay.innerHTML = `
+            <section class="mode-switch-dialog" role="dialog" aria-modal="true" aria-labelledby="modeSwitchTitle" aria-describedby="modeSwitchMessage">
+                <h2 id="modeSwitchTitle"></h2>
+                <p id="modeSwitchMessage"></p>
+                <div class="mode-switch-actions">
+                    <button type="button" class="mode-switch-button mode-switch-cancel" data-decision="cancel"></button>
+                    <button type="button" class="mode-switch-button mode-switch-discard" data-decision="discard"></button>
+                    <button type="button" class="mode-switch-button mode-switch-save" data-decision="save"></button>
+                </div>
+            </section>`;
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', event => {
+            if (event.target === overlay) {
+                handleModeSwitchDecision('cancel');
+            }
+        });
+        overlay.querySelectorAll<HTMLButtonElement>('[data-decision]').forEach(button => {
+            button.addEventListener('click', () => {
+                const decision = button.dataset.decision;
+                handleModeSwitchDecision(decision === 'save' || decision === 'discard' ? decision : 'cancel');
+            });
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && overlay?.classList.contains('visible')) {
+                event.preventDefault();
+                handleModeSwitchDecision('cancel');
+            }
+        });
+    }
+
+    const text: Record<string, string> = {
+        modeSwitchTitle: I18n.t('modeSwitch.title', 'Unsaved Markdown Changes'),
+        modeSwitchMessage: I18n.t('modeSwitch.message', 'Save your changes before switching modes?')
+    };
+    for (const [id, value] of Object.entries(text)) {
+        const element = $(id);
+        if (element) element.textContent = value;
+    }
+    overlay.querySelector('[data-decision="save"]')!.textContent = I18n.t('modeSwitch.save', 'Save');
+    overlay.querySelector('[data-decision="discard"]')!.textContent = I18n.t('modeSwitch.discard', 'Discard');
+    overlay.querySelector('[data-decision="cancel"]')!.textContent = I18n.t('modeSwitch.cancel', 'Cancel');
+    overlay.classList.add('visible');
+    overlay.querySelector<HTMLButtonElement>('[data-decision="save"]')?.focus();
+}
+
+function handleModeSwitchDecision(decision: 'save' | 'discard' | 'cancel') {
+    const targetMode = pendingModeSwitch;
+    if (!targetMode) return;
+    $('modeSwitchDialog')?.classList.remove('visible');
+
+    if (decision === 'cancel') {
+        pendingModeSwitch = null;
+        if (currentSettings.autoSave && currentContent !== originalContent) {
+            scheduleMarkdownAutoSave();
+        }
+        return;
+    }
+
+    if (decision === 'save') {
+        performSave(false);
+        return;
+    }
+
+    if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = null;
+    }
+    currentContent = originalContent;
+    const editor = $('markdownEditor') as HTMLTextAreaElement | null;
+    if (editor) editor.value = originalContent;
+    pendingModeSwitch = null;
+    switchMarkdownMode(targetMode);
 }
 
 function scheduleMarkdownAutoSave() {
@@ -2538,6 +2691,8 @@ function applySettings(settings: any, persist = false) {
     const chkShowLineNumbers = $('chkShowLineNumbers') as HTMLInputElement;
     const chkShowDocumentLineNumbers = $('chkShowDocumentLineNumbers') as HTMLInputElement;
     const chkModeToggleShortcut = $('chkModeToggleShortcut') as HTMLInputElement | null;
+    const radioModeSwitchSave = $('radioModeSwitchSave') as HTMLInputElement | null;
+    const radioModeSwitchPrompt = $('radioModeSwitchPrompt') as HTMLInputElement | null;
 
     if (chkWordWrap) chkWordWrap.checked = currentSettings.wordWrap;
     if (chkStickyToolbar) chkStickyToolbar.checked = currentSettings.stickyToolbar;
@@ -2551,6 +2706,8 @@ function applySettings(settings: any, persist = false) {
     if (chkShowLineNumbers) chkShowLineNumbers.checked = currentSettings.showLineNumbers;
     if (chkShowDocumentLineNumbers) chkShowDocumentLineNumbers.checked = !!currentSettings.showDocumentLineNumbers;
     if (chkModeToggleShortcut) chkModeToggleShortcut.checked = currentSettings.enableModeToggleShortcut;
+    if (radioModeSwitchSave) radioModeSwitchSave.checked = currentSettings.modeSwitchBehavior === 'save';
+    if (radioModeSwitchPrompt) radioModeSwitchPrompt.checked = currentSettings.modeSwitchBehavior === 'prompt';
     const chkShowScrollToTop = $('chkShowScrollToTop') as HTMLInputElement | null;
     if (chkShowScrollToTop) chkShowScrollToTop.checked = (currentSettings as any).showScrollToTop !== false;
     updateMdScrollToTopVisibility();
@@ -2751,11 +2908,39 @@ function createMdSettingsDefinitions(): SettingDefinition[] {
         {
             id: 'chkModeToggleShortcut',
             section: I18n.t('settings.sectionEditing', 'Editing'),
-            label: I18n.t('settings.modeToggleShortcut', 'Preview/Edit Mode Shortcut'),
-            tooltip: I18n.t('settings.modeToggleShortcutTip', 'Enable Ctrl+Shift+E (Cmd+Shift+E on macOS) to switch between Markdown preview and edit mode.'),
+            label: I18n.t('settings.modeToggleShortcut', 'Markdown Mode Shortcuts'),
+            tooltip: I18n.t('settings.modeToggleShortcutTip', 'Enable Ctrl+Shift+E for split edit and Ctrl+Shift+P for preview edit (Cmd on macOS).'),
             defaultValue: currentSettings.enableModeToggleShortcut,
             onChange: (val: boolean) => {
                 currentSettings.enableModeToggleShortcut = val;
+                applySettings(currentSettings, true);
+            }
+        },
+        {
+            id: 'radioModeSwitchSave',
+            section: I18n.t('settings.sectionEditing', 'Editing'),
+            label: I18n.t('settings.modeSwitchSave', 'Save changes automatically'),
+            tooltip: I18n.t('settings.modeSwitchSaveTip', 'Save unsaved Markdown changes before switching modes.'),
+            inputType: 'radio',
+            groupName: 'mdModeSwitchBehavior',
+            value: 'save',
+            defaultValue: currentSettings.modeSwitchBehavior === 'save',
+            onChange: (value: string) => {
+                currentSettings.modeSwitchBehavior = value === 'prompt' ? 'prompt' : 'save';
+                applySettings(currentSettings, true);
+            }
+        },
+        {
+            id: 'radioModeSwitchPrompt',
+            section: I18n.t('settings.sectionEditing', 'Editing'),
+            label: I18n.t('settings.modeSwitchPrompt', 'Ask to save or discard'),
+            tooltip: I18n.t('settings.modeSwitchPromptTip', 'Prompt to save, discard, or cancel when switching modes with unsaved changes.'),
+            inputType: 'radio',
+            groupName: 'mdModeSwitchBehavior',
+            value: 'prompt',
+            defaultValue: currentSettings.modeSwitchBehavior === 'prompt',
+            onChange: (value: string) => {
+                currentSettings.modeSwitchBehavior = value === 'prompt' ? 'prompt' : 'save';
                 applySettings(currentSettings, true);
             }
         },
@@ -3077,7 +3262,7 @@ window.addEventListener('message', (event) => {
 
     switch (m.command) {
         case 'toggleEditMode':
-            toggleEditMode();
+            requestModeSwitch(m.mode === 'previewEdit' ? 'previewEdit' : 'splitEdit');
             break;
 
         case 'initMarkdown':
@@ -3126,9 +3311,14 @@ window.addEventListener('message', (event) => {
                 } else {
                     showToast(I18n.t('toast.saved', 'Saved'));
                 }
-                originalContent = lastSaveContent || currentContent;
+                originalContent = lastSaveContent;
                 if (currentContent !== originalContent) scheduleMarkdownAutoSave();
-                if (shouldExitEditMode) {
+                if (pendingModeSwitch) {
+                    const targetMode = pendingModeSwitch;
+                    pendingModeSwitch = null;
+                    shouldExitEditMode = false;
+                    switchMarkdownMode(targetMode);
+                } else if (shouldExitEditMode) {
                     if (isPreviewEditMode) {
                         setPreviewEditMode(false);
                     } else {
@@ -3147,6 +3337,7 @@ window.addEventListener('message', (event) => {
                 shouldExitEditMode = false;
             } else {
                 showToast(I18n.t('toast.errorSaving', 'Error saving'));
+                pendingModeSwitch = null;
                 shouldExitEditMode = false;
             }
             break;
